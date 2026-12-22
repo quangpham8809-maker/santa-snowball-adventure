@@ -1,0 +1,71 @@
+# Security scanning of all the code. This replaces CodeQL's default setup, because the Android project can only be
+# understood after "npm ci": Capacitor's own Gradle projects are npm packages, and the default setup never installs them.
+name: CodeQL
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '23 5 * * 1'
+# No rights by default. Each job gets only what it needs.
+permissions: {}
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {language: actions, build-mode: none}
+          - {language: javascript-typescript, build-mode: none}
+          - {language: java-kotlin, build-mode: manual}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - if: matrix.language == 'java-kotlin'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: {node-version: 24, cache: npm}
+      - if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with: {distribution: temurin, java-version: 21, cache: gradle}
+      - if: matrix.language == 'java-kotlin'
+        name: Install Capacitor's Android projects
+        run: npm ci --ignore-scripts
+      # Built before CodeQL starts to listen, so that only this project's own Java code is analysed.
+      - if: matrix.language == 'java-kotlin'
+        name: Build Capacitor
+        working-directory: android
+        run: ./gradlew --no-daemon --console=plain :capacitor-android:compileDebugJavaWithJavac :capacitor-preferences:compileDebugJavaWithJavac
+      - id: init
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          db-location: ${{ runner.temp }}/codeql-databases
+      - if: matrix.language == 'java-kotlin'
+        name: Build the app
+        working-directory: android
+        run: ./gradlew --no-daemon --no-build-cache --console=plain :app:compileDebugJavaWithJavac
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:${{ matrix.language }}
+      # Fails if CodeQL understands less than 85 % of the Java code, the same limits as GitHub's own quality warning.
+      - if: matrix.language == 'java-kotlin' && !cancelled()
+        name: Check the quality of the Java analysis
+        env:
+          CODEQL: ${{ steps.init.outputs.codeql-path }}
+          DATABASES: ${{ runner.temp }}/codeql-databases
+        run: |
+          db=$(dirname "$(find "$DATABASES" -maxdepth 2 -name codeql-database.yml | head -1)")
+          "$CODEQL" database run-queries "$db" codeql/java-queries:Telemetry/ExtractorInformation.ql
+          "$CODEQL" bqrs decode --format=csv --no-titles "$(find "$db/results" -name ExtractorInformation.bqrs)" | tee quality.csv
+          node tools/codeql-quality.mjs quality.csv

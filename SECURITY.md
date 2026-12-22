@@ -31,3 +31,8 @@ APK:n är en debug-version. Den är signerad med datorns debugnyckel och kan fel
 
 ## Hemligheter
 Inga lösenord, nycklar eller signeringsnycklar finns i projektet. `.gitignore` stoppar nycklar, lösenordsfiler, `local.properties` och `node_modules`.
+
+## CodeQL
+GitHub söker efter säkerhetsfel i JavaScript/TypeScript, Java och GitHub Actions vid varje pull request, vid varje ändring av `main` och en gång i veckan (`.github/workflows/codeql.yml`).
+
+Java-delen bygger Android-appen på riktigt. Capacitors Android-projekt ligger i npm-paket, så utan `npm ci` hittar Gradle dem inte, och då kan CodeQL bara gissa vad koden anropar. Kontrollen stoppar om CodeQL förstår mindre än 85 % av Java-koden.
