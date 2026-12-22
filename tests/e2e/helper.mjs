@@ -26,7 +26,8 @@ export async function open({before,...options}=DESKTOP,url=URL){
   const cam=s.cameras.main,p={x:(spot.x-r.x)*game.canvas.width/r.width,y:(spot.y-r.y)*game.canvas.height/r.height,camera:cam},over=s.input.sortGameObjects(s.input.manager.hitTest(p,s.input._list,cam),p)
   return over[0]===target?{spot}:no('something covers it')
  }})
- await page.goto(url)
+ // A browser left open would keep the test run waiting for ever.
+ await page.goto(url).catch(async e=>{await browser.close();throw e})
  // Below five pictures per second Phaser moves the game about 17 ms per picture, so half a game second takes 30 pictures.
  /** Limits are counted in drawn pictures, not in seconds: a slow computer gets the time it needs, a real fault still ends the test. */
  const PICTURES=500
@@ -80,7 +81,7 @@ export async function open({before,...options}=DESKTOP,url=URL){
    writeFileSync(dir+name+'.json',JSON.stringify({error:String(error.stack??error),state,errors,log},null,1));await page.screenshot({path:dir+name+'.png'}).catch(()=>{})
   },
   close:()=>browser.close()}
- if(!options.production)await g.on('Menu')
+ if(!options.production)await g.on('Menu').catch(async e=>{await g.report(Object.assign(e,{testName:'start-'+Date.now()})).catch(()=>{});await browser.close();throw e})
  return g
 }
 /** Opens the game, plays and always closes it. A failure leaves a picture and a log in test-results. */

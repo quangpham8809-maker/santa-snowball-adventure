@@ -15,6 +15,8 @@ if(part){
  const parts=Array.from({length:+part[2]},()=>({sum:0,files:[]}));for(const f of [...files].sort((a,b)=>weight(b)-weight(a)||a.localeCompare(b))){const p=parts.reduce((a,b)=>b.sum<a.sum?b:a);p.sum+=weight(f);p.files.push(f)}
  files=parts[part[1]-1].files;console.log('part',part[1],'of',part[2]+':',files.join(' '))
 }
+// This test opens the finished game file, so it must be made from the code as it is now.
+if(files.some(f=>f.includes('offline')))await build({logLevel:'error'})
 const run=spawn(process.execPath,['--test','--test-concurrency='+(process.env.CI?1:3),...files],{stdio:['ignore','pipe','inherit']})
 let out='';run.stdout.on('data',d=>{out+=d;process.stdout.write(d)})
 run.on('close',code=>{
