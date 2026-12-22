@@ -3,11 +3,14 @@ name: Publish the game
 on:
   push:
     branches: [main]
+  # Pull requests are built and tested, but never published.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 # No rights by default. Each job gets only what it needs.
 permissions: {}
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -53,6 +56,7 @@ jobs:
         env: {GAME_SOFTWARE: '1'}
   publish:
     needs: [build, browser-tests]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
