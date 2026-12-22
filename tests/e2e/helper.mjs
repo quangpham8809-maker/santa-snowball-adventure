@@ -13,9 +13,15 @@ export async function open({before,...options}=DESKTOP,url=URL){
  const g={browser,context,page,errors,requests,
   wait:ms=>page.waitForTimeout(ms),
   /** Waits until the round looks as expected. Slow computers get more time, but the result must still be right. */
-  until:async(what,fn,arg)=>{const code=`(()=>{const s=game.scene.getScene('Game');return !!(s.round&&(${fn})(s.round,s,${JSON.stringify(arg)??'undefined'}))})()`;for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(25))if(await page.evaluate(code))return;throw new Error('Did not happen: '+what+' '+JSON.stringify(await g.round()))},
+  until:async(what,fn,x)=>{
+   for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(25)){
+    const s=await page.evaluateHandle(()=>game.scene.getScene('Game')),r=await page.evaluateHandle(()=>game.scene.getScene('Game').round??null)
+    try{if(await r.evaluate(v=>!!v)&&await page.evaluate(fn,{r,s,x}))return}finally{await Promise.all([s.dispose(),r.dispose()])}
+   }
+   throw new Error('Did not happen: '+what+' '+JSON.stringify(await g.round()))
+  },
   /** Remembers the round, so that a test can wait for the next one. */
-  newRound:async action=>{await page.evaluate(()=>{window.oldRound=game.scene.getScene('Game').round});await action();await g.until('a new round starts',(r,s)=>r!==window.oldRound&&s.started)},
+  newRound:async action=>{await page.evaluate(()=>{window.oldRound=game.scene.getScene('Game').round});await action();await g.until('a new round starts',({r,s})=>r!==window.oldRound&&s.started)},
   on:async key=>{await page.waitForFunction(k=>window.game?.scene.isActive(k)&&artLoaded(),key,{timeout:20000});await page.waitForTimeout(650)},
   /** The centre of a named button in page pixels. */
   spot:name=>page.evaluate(n=>{const s=game.scene.getScenes(true)[0];let hit=null;const look=l=>{for(const o of l){if(o.name===n&&o.active)hit=o;if(o.list)look(o.list)}};look(s.children.list);if(!hit)return null;const m=hit.getWorldTransformMatrix(),r=game.canvas.getBoundingClientRect(),z=r.width/s.view.w;return {x:r.x+r.width/2+m.tx*z,y:r.y+r.height/2+m.ty*z}},name),
