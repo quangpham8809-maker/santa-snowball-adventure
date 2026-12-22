@@ -3,6 +3,7 @@ import './style.css'
 import {services,startServices} from './managers/Services.ts'
 import {BASE_H,BASE_W,chooseQuality,quality} from './utils/view.ts'
 import {artDone} from './art/textures.ts'
+import {keepTextColors} from './art/trueColors.ts'
 import {BootScene} from './scenes/BootScene.ts'
 import {MenuScene} from './scenes/MenuScene.ts'
 import {MapScene} from './scenes/MapScene.ts'
@@ -16,6 +17,7 @@ import {BreakScene} from './scenes/BreakScene.ts'
 async function start(){
  await startServices();chooseQuality(services.progress.data.effects==='reduced')
  try{await document.fonts.load('600 30px Fredoka')}catch{/* the fallback font is fine */}
+ keepTextColors()
  const game=new Phaser.Game({
   type:Phaser.AUTO,parent:'stage',backgroundColor:'#2b2459',width:BASE_W*quality.res,height:BASE_H*quality.res,
   scale:{mode:Phaser.Scale.EXPAND,autoCenter:Phaser.Scale.CENTER_BOTH},

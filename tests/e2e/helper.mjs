@@ -4,15 +4,16 @@ export const DESKTOP={viewport:{width:1280,height:720}}
 export const PHONE={viewport:{width:915,height:412},hasTouch:true,isMobile:true,deviceScaleFactor:2}
 export const TABLET={viewport:{width:1024,height:768},hasTouch:true,isMobile:true}
 /** Opens the game in an ordinary installed Chrome, with a new empty save. */
-export async function open(options=DESKTOP,url=URL){
+export async function open({before,...options}=DESKTOP,url=URL){
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required',...(process.env.GAME_SOFTWARE?['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']:[])]})
  const context=await browser.newContext(options),page=await context.newPage(),errors=[],requests=[]
+ if(before)await page.addInitScript(before)
  page.on('pageerror',e=>errors.push(String(e.stack??e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});context.on('request',r=>requests.push(r.url()))
  await page.goto(url)
  const g={browser,context,page,errors,requests,
   wait:ms=>page.waitForTimeout(ms),
   /** Waits until the round looks as expected. Slow computers get more time, but the result must still be right. */
-  until:async(what,fn,arg)=>{const code=`(()=>{const s=game.scene.getScene('Game');return !!(s.round&&(${fn})(s.round,s,${JSON.stringify(arg)??'undefined'}))})()`;for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(25))if(await page.evaluate(code))return;throw new Error('Did not happen: '+what)},
+  until:async(what,fn,arg)=>{const code=`(()=>{const s=game.scene.getScene('Game');return !!(s.round&&(${fn})(s.round,s,${JSON.stringify(arg)??'undefined'}))})()`;for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(25))if(await page.evaluate(code))return;throw new Error('Did not happen: '+what+' '+JSON.stringify(await g.round()))},
   /** Remembers the round, so that a test can wait for the next one. */
   newRound:async action=>{await page.evaluate(()=>{window.oldRound=game.scene.getScene('Game').round});await action();await g.until('a new round starts',(r,s)=>r!==window.oldRound&&s.started)},
   on:async key=>{await page.waitForFunction(k=>window.game?.scene.isActive(k)&&artLoaded(),key,{timeout:20000});await page.waitForTimeout(650)},
@@ -22,7 +23,7 @@ export async function open(options=DESKTOP,url=URL){
   at:(x,y)=>page.evaluate(([x,y])=>{const s=game.scene.getScenes(true)[0],r=game.canvas.getBoundingClientRect(),z=r.width/s.view.w;return {x:r.x+r.width/2+x*z,y:r.y+r.height/2+y*z}},[x,y]),
   go:async(key,data={})=>{await page.evaluate(([k,d])=>{game.scene.getScenes(true)[0].scene.start(k,d)},[key,data]);await g.on(key)},
   play:async(mode='easy',world=0,level=0)=>{await page.evaluate(()=>{services.progress.data.stats.rounds=9});await g.go('Game',{mode,world,level});await page.waitForFunction(()=>game.scene.getScene('Game').started)},
-  round:()=>page.evaluate(()=>{const s=game.scene.getScene('Game'),r=s.round;return {t:r.t,live:r.live,left:r.left,score:r.score,lives:r.lives,hits:r.hits,ducked:r.ducked,x:s.player.x,paused:s.paused,axis:s.touch.axis,effects:Object.keys(r.effects)}}),
+  round:()=>page.evaluate(()=>{const s=game.scene.getScene('Game'),r=s.round;return {t:r.t,live:r.live,left:r.left,score:r.score,lives:r.lives,hits:r.hits,ducked:r.ducked,x:s.player.x,paused:s.paused,effects:Object.keys(r.effects)}}),
   save:()=>page.evaluate(()=>JSON.parse(JSON.stringify(services.progress.data))),
   close:()=>browser.close()}
  if(!options.production)await g.on('Menu')

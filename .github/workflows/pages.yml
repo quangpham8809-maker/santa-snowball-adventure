@@ -10,26 +10,49 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  test-and-build:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with: {node-version: 24}
+        with: {node-version: 24, cache: npm}
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
-      - name: Browser tests
-        run: npm run test:browser
-        env: {GAME_SOFTWARE: '1'}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with: {path: dist}
+  # The browser tests run in four parts at the same time. A part that has already passed with exactly the same
+  # game, tests and tools is remembered in the cache and not run again. A failed part is never remembered.
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - id: passed
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: .browser-tests-passed
+          key: browser-tests-${{ matrix.part }}-${{ hashFiles('src/**', 'tests/**', 'tools/**', 'index.html', 'package*.json', '*.ts', 'tsconfig.json', '.github/workflows/pages.yml') }}
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: {node-version: 24, cache: npm}
+      - if: steps.passed.outputs.cache-hit != 'true'
+        run: npm ci --ignore-scripts
+      - if: steps.passed.outputs.cache-hit != 'true'
+        run: npm run test:browser -- --part=${{ matrix.part }}/4 && date > .browser-tests-passed
+        env: {GAME_SOFTWARE: '1'}
   publish:
-    needs: test-and-build
+    needs: [build, browser-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

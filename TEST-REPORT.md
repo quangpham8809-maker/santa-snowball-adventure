@@ -6,7 +6,7 @@ Dator: Windows 11, Node 24.15, installerad Chrome utan synligt fönster, Intel U
 |---|---|
 | TypeScript (`tsc`) | Inga fel |
 | Regler, sparning, butik, by, troféer, bilder (`npm test`) | 26 av 26 |
-| Webbläsartester (`npm run test:browser`) | 13 av 13 |
+| Webbläsartester (`npm run test:browser`) | 14 av 14 |
 | Webbygge och HTML-fil | Klart |
 | Beroenden som följer med spelet | 0 kända sårbarheter |
 | Alla verktyg | 1 paket med anmärkning, förklaras i SECURITY.md |

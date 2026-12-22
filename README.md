@@ -9,7 +9,7 @@ Ett lugnt och färgglatt snöbollsspel för barn 4–8 år. Texten i spelet är 
 
 | | Dator | Mobil och surfplatta |
 |---|---|---|
-| Gå | A och D (eller piltangenter) | Styrspaken nere till vänster |
+| Gå | A och D (eller piltangenter) | Tryck i snön till vänster eller höger om figuren |
 | Kasta | Klicka | Tryck på figuren |
 | Ducka | Mellanslag | Knappen *Duck* nere till höger |
 | Paus | Escape | Pausknappen uppe till höger |

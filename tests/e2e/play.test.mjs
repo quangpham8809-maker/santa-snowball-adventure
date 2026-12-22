@@ -23,15 +23,21 @@ test('keyboard, mouse, ducking, pause and hidden tab',async()=>{
   assert.deepEqual(g.errors,[])
  }finally{await g.close()}
 })
-test('two fingers: walking with the joystick while throwing, and the duck button',async()=>{
+test('touch: tap or hold the snow beside the player to walk, throw with another finger, and duck',async()=>{
  const g=await open(PHONE);try{
-  await g.play('easy');const cdp=await g.context.newCDPSession(g.page),touch=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([p,id])=>({x:p.x,y:p.y,id}))})
-  const v=await g.page.evaluate(()=>{const v=game.scene.getScene('Game').view;return {l:v.l,b:v.b}}),c=await g.at(v.l+104,v.b-96),far={x:c.x+45,y:c.y}
-  await touch('touchStart',[c,1]);await touch('touchMove',[far,1]);await g.until('joystick walks',(r,s)=>s.touch.axis>.5&&s.player.x>30);const a=await g.round()
+  await g.play('easy');const cdp=await g.context.newCDPSession(g.page),touch=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([p,id])=>({x:p.x,y:p.y,id}))}),tap=async p=>{await touch('touchStart',[p,1]);await g.wait(40);await touch('touchEnd')}
+  await g.page.evaluate(()=>{game.scene.getScene('Game').round.until=1e6})
+  // a tap to the right and one to the left walk there, stop there and throw nothing
+  await tap(await g.at(220,250));await g.until('a tap to the right walks there',(r,s)=>Math.abs(s.player.x-220)<2)
+  await g.wait(300);assert.ok(Math.abs((await g.round()).x-220)<2,'stays there')
+  await tap(await g.at(-300,210));await g.until('a tap to the left walks there',(r,s)=>Math.abs(s.player.x+300)<2)
+  await tap(await g.at(-180,110));await g.until('the gap between the snow heaps is for walking too',(r,s)=>Math.abs(s.player.x+180)<2)
+  assert.equal(await g.page.evaluate(()=>{const r=game.scene.getScene('Game').round;return r.hits+r.misses}),0,'walking throws nothing')
+  // the player follows a finger that is held, while another finger throws and a third ducks
+  const near=await g.at(-100,260),far=await g.at(380,260);await touch('touchStart',[near,1]);await g.until('walks to the finger',(r,s)=>Math.abs(s.player.x+100)<2);await touch('touchMove',[far,1])
   const aim=await g.page.evaluate(()=>{const r=game.scene.getScene('Game').round,B=[[-360,-51],[0,-31],[360,-51],[-360,113],[0,133],[360,113]][r.bank];r.ready=0;r.until=r.t+2000;return [B[0],B[1]-60]}),e=await g.at(...aim)
-  await touch('touchStart',[far,1],[e,2]);await g.until('the other finger throws while walking',(r,s,x)=>r.score===1&&s.touch.axis>.5&&s.player.x>x,a.x)
+  await touch('touchStart',[far,1],[e,2]);await g.until('the other finger throws and the walk goes on',(r,s)=>r.score===1&&Math.abs(s.player.x-380)<2)
   await g.page.evaluate(()=>{const r=game.scene.getScene('Game').round;r.ready=0;r.until=r.t+840});const d=await g.spot('Duck');await touch('touchStart',[far,1],[e,2],[d,3]);await g.until('the Duck button ducks',r=>r.ducked)
-  await touch('touchEnd');await g.until('the joystick stops',(r,s)=>s.touch.axis===0)
-  assert.deepEqual(g.errors,[])
+  await touch('touchEnd');assert.deepEqual(g.errors,[])
  }finally{await g.close()}
 })
