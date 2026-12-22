@@ -24,7 +24,7 @@ test('keyboard, mouse, ducking, pause and hidden tab',async()=>{
  }finally{await g.close()}
 })
 test('touch: tap or hold the snow beside the player to walk, throw with another finger, and duck',async()=>{
- const g=await open(PHONE);try{
+ const g=await open({...PHONE,deviceScaleFactor:1});try{
   await g.play('easy');const cdp=await g.context.newCDPSession(g.page),touch=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([p,id])=>({x:p.x,y:p.y,id}))}),tap=async p=>{await touch('touchStart',[p,1]);await g.wait(40);await touch('touchEnd')}
   await g.page.evaluate(()=>{game.scene.getScene('Game').round.until=1e6})
   // a tap to the right and one to the left walk there, stop there and throw nothing

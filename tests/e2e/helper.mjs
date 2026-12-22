@@ -14,7 +14,7 @@ export async function open({before,...options}=DESKTOP,url=URL){
   wait:ms=>page.waitForTimeout(ms),
   /** Waits until the round looks as expected. Slow computers get more time, but the result must still be right. */
   until:async(what,fn,x)=>{
-   for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(25)){
+   for(const end=Date.now()+(process.env.GAME_SOFTWARE?60000:15000);Date.now()<end;await page.waitForTimeout(25)){
     const s=await page.evaluateHandle(()=>game.scene.getScene('Game')),r=await page.evaluateHandle(()=>game.scene.getScene('Game').round??null)
     try{if(await r.evaluate(v=>!!v)&&await page.evaluate(fn,{r,s,x}))return}finally{await Promise.all([s.dispose(),r.dispose()])}
    }
