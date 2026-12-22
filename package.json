@@ -1,0 +1,29 @@
+{
+ "name": "santas-snowball-adventure",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "dev": "vite --host 127.0.0.1",
+  "build": "tsc -p . && vite build",
+  "test": "node --test \"tests/*.test.ts\"",
+  "art": "node tools/make-art.mjs",
+  "typecheck": "tsc -p .",
+  "test:browser": "node tools/e2e.mjs",
+  "icons": "node tools/make-icons.mjs",
+  "android": "npm run build && cap sync android"
+ },
+ "dependencies": {
+  "@capacitor/core": "^9.2.0",
+  "@capacitor/preferences": "^9.0.3",
+  "phaser": "^4.0.0"
+ },
+ "devDependencies": {
+  "@capacitor/cli": "^9.2.0",
+  "playwright-core": "^1.66.1",
+  "typescript": "^5.9.0",
+  "vite": "^7.0.0",
+  "@capacitor/android": "^9.2.0"
+ },
+ "version": "2.0.0",
+ "description": "A calm, offline snowball game for children"
+}

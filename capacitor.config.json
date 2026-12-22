@@ -1,0 +1,9 @@
+{
+ "appId": "se.qplab.santasnowballadventure",
+ "appName": "Santa's Snowball Adventure",
+ "webDir": "dist",
+ "backgroundColor": "#2b2459",
+ "loggingBehavior": "debug",
+ "android": {"allowMixedContent": false, "webContentsDebuggingEnabled": false},
+ "plugins": {"SystemBars": {"hidden": true, "insetsHandling": "native", "initialViewportFitValueHint": "cover"}}
+}
