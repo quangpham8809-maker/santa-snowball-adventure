@@ -2,6 +2,11 @@
 
 Ett lugnt och färgglatt snöbollsspel för barn 4–8 år. Texten i spelet är på engelska. Allt fungerar utan internet.
 
+| | |
+|---|---|
+| ![Menyn med Santa och knapparna](docs/menu.jpg) | ![En runda där en snöboll träffar en nisse](docs/round.jpg) |
+| ![Kartan med åtta världar](docs/worlds.jpg) | ![Åtta figurer att välja mellan](docs/characters.jpg) |
+
 ## Spela direkt
 **I webbläsaren:** https://quangpham8809-maker.github.io/santa-snowball-adventure/
 
@@ -9,7 +14,7 @@ Ett lugnt och färgglatt snöbollsspel för barn 4–8 år. Texten i spelet är 
 
 | | Dator | Mobil och surfplatta |
 |---|---|---|
-| Gå | A och D (eller piltangenter) | Styrspaken nere till vänster |
+| Gå | A och D (eller piltangenter) | Tryck i snön till vänster eller höger om figuren |
 | Kasta | Klicka | Tryck på figuren |
 | Ducka | Mellanslag | Knappen *Duck* nere till höger |
 | Paus | Escape | Pausknappen uppe till höger |

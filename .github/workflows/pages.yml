@@ -1,35 +1,102 @@
-# Publishes the game to GitHub Pages, but only when every test and the build have passed.
+# Tests every pull request, and publishes the game to GitHub Pages from main.
+#   Pull request:  unit tests, build and all browser tests. Never published.
+#   main:          unit tests, build, publish. Browser tests too, unless main demands that they passed before the merge.
+#   Every Monday:  everything again from the start, but nothing is published.
 name: Publish the game
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
 # No rights by default. Each job gets only what it needs.
 permissions: {}
+# A new commit in a pull request stops the old run. Runs on main are never stopped halfway.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: pages-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  test-and-build:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: {persist-credentials: false}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with: {node-version: 24}
+        with: {node-version: 24, cache: npm}
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
-      - name: Browser tests
-        run: npm run test:browser
-        env: {GAME_SOFTWARE: '1'}
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+      # Only a build of main can be published, so only that one is saved.
+      - if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with: {path: dist}
+  # Asks GitHub whether main really demands the summary below. If not, or without an answer, all tests run on main too.
+  protection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      protected: ${{ steps.ask.outputs.protected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - id: ask
+        run: node tools/ci.mjs protected
+        env: {GITHUB_TOKEN: '${{ github.token }}'}
+  # Six parts at the same time. Results are never remembered: every run tests everything.
+  browser-tests:
+    needs: protection
+    if: github.event_name != 'push' || needs.protection.outputs.protected != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --ignore-scripts
+      - run: npm run test:browser -- --part=${{ matrix.part }}/6
+        env: {GAME_SOFTWARE: '1'}
+      # Pictures, the state of every button and the browser's log, to see why a test failed.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: failed-browser-tests-${{ matrix.part }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+  # The one check that the rules for main must demand. It always runs, because GitHub counts a skipped check as passed.
+  summary:
+    name: CI summary
+    needs: [build, protection, browser-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - run: node tools/ci.mjs summary
+        env: {NEEDS: '${{ toJSON(needs) }}'}
   publish:
-    needs: test-and-build
+    needs: [build, summary]
+    # The results are named, because a skipped browser test would otherwise also skip this job.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && needs.build.result == 'success' && needs.summary.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
