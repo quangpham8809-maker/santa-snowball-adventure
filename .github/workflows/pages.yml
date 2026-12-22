@@ -25,6 +25,7 @@ jobs:
       - run: npm run build
       - name: Browser tests
         run: npm run test:browser
+        env: {GAME_SOFTWARE: '1'}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with: {path: dist}
   publish:

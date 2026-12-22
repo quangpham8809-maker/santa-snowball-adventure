@@ -5,16 +5,20 @@ export const PHONE={viewport:{width:915,height:412},hasTouch:true,isMobile:true,
 export const TABLET={viewport:{width:1024,height:768},hasTouch:true,isMobile:true}
 /** Opens the game in an ordinary installed Chrome, with a new empty save. */
 export async function open(options=DESKTOP,url=URL){
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required']})
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required',...(process.env.GAME_SOFTWARE?['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']:[])]})
  const context=await browser.newContext(options),page=await context.newPage(),errors=[],requests=[]
  page.on('pageerror',e=>errors.push(String(e.stack??e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});context.on('request',r=>requests.push(r.url()))
  await page.goto(url)
  const g={browser,context,page,errors,requests,
   wait:ms=>page.waitForTimeout(ms),
+  /** Waits until the round looks as expected. Slow computers get more time, but the result must still be right. */
+  until:async(what,fn,arg)=>{const code=`(()=>{const s=game.scene.getScene('Game');return !!(s.round&&(${fn})(s.round,s,${JSON.stringify(arg)??'undefined'}))})()`;for(const end=Date.now()+15000;Date.now()<end;await page.waitForTimeout(25))if(await page.evaluate(code))return;throw new Error('Did not happen: '+what)},
+  /** Remembers the round, so that a test can wait for the next one. */
+  newRound:async action=>{await page.evaluate(()=>{window.oldRound=game.scene.getScene('Game').round});await action();await g.until('a new round starts',(r,s)=>r!==window.oldRound&&s.started)},
   on:async key=>{await page.waitForFunction(k=>window.game?.scene.isActive(k)&&artLoaded(),key,{timeout:20000});await page.waitForTimeout(650)},
   /** The centre of a named button in page pixels. */
   spot:name=>page.evaluate(n=>{const s=game.scene.getScenes(true)[0];let hit=null;const look=l=>{for(const o of l){if(o.name===n&&o.active)hit=o;if(o.list)look(o.list)}};look(s.children.list);if(!hit)return null;const m=hit.getWorldTransformMatrix(),r=game.canvas.getBoundingClientRect(),z=r.width/s.view.w;return {x:r.x+r.width/2+m.tx*z,y:r.y+r.height/2+m.ty*z}},name),
-  tap:async name=>{const p=await g.spot(name);if(!p)throw new Error('No button called '+name);await page.mouse.move(p.x,p.y);await page.mouse.down();await page.waitForTimeout(40);await page.mouse.up();await page.waitForTimeout(450)},
+  tap:async name=>{let p=await g.spot(name);for(let i=0;!p&&i<60;i++){await page.waitForTimeout(150);p=await g.spot(name);if(p)await page.waitForTimeout(400)}if(!p)throw new Error('No button called '+name);await page.mouse.move(p.x,p.y);await page.mouse.down();await page.waitForTimeout(40);await page.mouse.up();await page.waitForTimeout(450)},
   at:(x,y)=>page.evaluate(([x,y])=>{const s=game.scene.getScenes(true)[0],r=game.canvas.getBoundingClientRect(),z=r.width/s.view.w;return {x:r.x+r.width/2+x*z,y:r.y+r.height/2+y*z}},[x,y]),
   go:async(key,data={})=>{await page.evaluate(([k,d])=>{game.scene.getScenes(true)[0].scene.start(k,d)},[key,data]);await g.on(key)},
   play:async(mode='easy',world=0,level=0)=>{await page.evaluate(()=>{services.progress.data.stats.rounds=9});await g.go('Game',{mode,world,level});await page.waitForFunction(()=>game.scene.getScene('Game').started)},
