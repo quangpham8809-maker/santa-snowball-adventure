@@ -11,4 +11,7 @@ const context=canvas.getContext('2d');context.scale(2,2)
 boot(context,draw=>{function frame(){draw();requestAnimationFrame(frame)}frame()})
 `
 new Function(code)
-fs.writeFileSync('Elf-Snowball-Fight.html',read('index.html').replace(/<script.*<\/script>/,()=>'<script>'+code+'</script>'))
+// The page has one script tag. It is found by its place, not with a pattern that would have to understand HTML.
+const page=read('index.html'),end='</script>',from=page.indexOf('<script'),to=page.lastIndexOf(end)
+if(from<0||to<from)throw new Error('index.html has no script tag')
+fs.writeFileSync('Elf-Snowball-Fight.html',page.slice(0,from)+'<script>'+code+end+page.slice(to+end.length))
