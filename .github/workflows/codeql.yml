@@ -11,8 +11,8 @@ on:
 # No rights by default. Each job gets only what it needs.
 permissions: {}
 concurrency:
-  group: codeql-${{ github.ref }}
-  cancel-in-progress: true
+  group: codeql-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
