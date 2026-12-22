@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>
+// The game fills the whole screen, also beside a camera notch. Not on iPhone and iPad: browsers there measure the page
+// wrongly with viewport-fit=cover, which leaves empty strips and cuts off the right side.
+{const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),m=document.createElement('meta');m.name='viewport';m.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'+(ios?'':',viewport-fit=cover');document.head.append(m);document.documentElement.classList.toggle('ios',ios)}
+</script>
 <meta http-equiv="Content-Security-Policy" content="__CSP__">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#2b2459">

@@ -8,12 +8,22 @@ const sizes=index.sizes as unknown as Record<string,[number,number]>
 const art:Record<string,string>={}
 for(const [path,data] of Object.entries(files))art[path.split('/').pop()!.slice(0,-5)]=data
 const isLarge=(k:string)=>/^(w_|mapbg|villageground)/.test(k)
+/** The simple way, for iPhone and iPad, where nothing repaints the pictures. */
+async function drawPicture(scene:Phaser.Scene,key:string,blob:Blob,w:number,h:number){
+ const url=URL.createObjectURL(blob),img=new Image()
+ try{
+  img.src=url;await img.decode()
+  const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);c.getContext('2d')!.drawImage(img,0,0,c.width,c.height)
+  if(!scene.textures.exists(key))scene.textures.addCanvas(key,c)
+ }finally{URL.revokeObjectURL(url)}
+}
 async function raster(scene:Phaser.Scene,key:string){
  if(scene.textures.exists(key))return
  const data=art[key]
  if(!data)throw new Error('Missing picture '+key)
- const bytes=Uint8Array.from(atob(data.slice(data.indexOf(',')+1)),ch=>ch.charCodeAt(0)),s=quality.res,[w,h]=sizes[key]
- const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/webp'}),{resizeWidth:Math.ceil(w*s),resizeHeight:Math.ceil(h*s),resizeQuality:'high'})
+ const bytes=Uint8Array.from(atob(data.slice(data.indexOf(',')+1)),ch=>ch.charCodeAt(0)),s=quality.res,[w,h]=sizes[key],blob=new Blob([bytes],{type:'image/webp'})
+ if(document.documentElement.classList.contains('ios')||typeof createImageBitmap!=='function')return drawPicture(scene,key,blob,w*s,h*s)
+ const bitmap=await createImageBitmap(blob,{resizeWidth:Math.ceil(w*s),resizeHeight:Math.ceil(h*s),resizeQuality:'high'})
  // Handing the bitmap over moves the pixels as they are. Drawing it on a canvas could change the colours.
  const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;c.getContext('bitmaprenderer')!.transferFromImageBitmap(bitmap)
  if(!scene.textures.exists(key))scene.textures.addImage(key,c as unknown as HTMLImageElement)

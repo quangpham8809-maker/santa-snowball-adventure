@@ -29,6 +29,9 @@ async function start(){
  // Silence in the background. The round itself also pauses and waits for the player, see GameScene.
  document.addEventListener('visibilitychange',()=>services.audio.setHidden(document.hidden))
  window.addEventListener('pointerdown',()=>services.audio.unlock(),{capture:true})
+ // Phones report the new size a little late when they are turned or when the address bar moves, so measure again.
+ const measure=()=>{for(const ms of [60,350,1000])setTimeout(()=>game.scale.refresh(),ms)}
+ window.addEventListener('orientationchange',measure);window.addEventListener('pageshow',measure);window.visualViewport?.addEventListener('resize',measure)
  // Stops zooming and page movements while playing. Text boxes still work.
  const stop=(e:Event)=>{if(!(e.target as HTMLElement).closest?.('.copybox'))e.preventDefault()}
  for(const n of ['touchmove','gesturestart','dblclick','wheel'])document.addEventListener(n,stop,{passive:false})
