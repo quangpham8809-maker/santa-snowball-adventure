@@ -12,7 +12,7 @@ Phaser 4, TypeScript och Vite. Android-appen är samma spel i ett Capacitor-skal
 | `src/characters` | `Rig` (figurer med rörliga delar) och `Pet` |
 | `src/components` | Knappar, effekter, resultatrad, pekkontroller |
 | `src/audio` | Alla ljud och all musik skapas i koden |
-| `src/assets` | Bilder (SVG), typsnitt, plats för egna röster |
+| `src/assets` | Ritningar (`art`, SVG), färdiga bilder (`pictures`, görs med `npm run art`), typsnitt, plats för egna röster |
 | `tools` | Ritar bilder och ikoner, kör webbläsartester |
 | `tests` | Tester av regler (`*.test.ts`) och i webbläsare (`e2e/`) |
 

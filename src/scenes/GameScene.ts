@@ -35,7 +35,7 @@ export class GameScene extends BaseScene{
   this.keepOnly(worldKeys(this.world.id))
   const kept=data.round;this.round=kept??new Round(roundConfig(data.mode,data.world,data.level,this.save.parent.autoDuck))
   const e=this.edges()
-  this.add.zone(0,0,e.r*2,e.b*2).setDepth(0).setInteractive({cursor:'crosshair'}).on('pointerdown',(p:Phaser.Input.Pointer)=>{if(p.button===0)this.throwAt(p.worldX,p.worldY)})
+  this.add.zone(0,0,e.r*2,e.b*2).setDepth(0).setInteractive({cursor:'crosshair'}).on('pointerdown',(p:Phaser.Input.Pointer)=>{if(p.button!==0||!this.canPlay())return;if(this.touch.isGround(p.worldX,p.worldY))this.touch.walk(p);else this.throwAt(p.worldX,p.worldY)})
   BANKS.forEach(([x,y],i)=>this.img(x,y+50,'bank_'+this.world.id).setDepth(i<3?11:21))
   this.foe=this.img(0,0,'foe_'+this.world.id).setOrigin(.5,0).setVisible(false)
   for(let i=0;i<3;i++)this.ghosts.push({img:this.img(0,0,'foe_'+this.world.id).setOrigin(.5,0).setVisible(false),t:0,bank:0,x:0,active:false})
@@ -61,7 +61,7 @@ export class GameScene extends BaseScene{
    if(e.code==='Escape'&&!e.repeat){if(this.paused)this.resume();else this.pause()}
    if(e.code==='KeyM'&&!e.repeat){const a=this.save.audio;a.muted=!a.muted;this.audio.apply(a);this.progress.changed()}
    if(e.code==='Space'){e.preventDefault();if(!e.repeat)this.duck()}
-   if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))this.keys.add(e.code)
+   if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)){this.keys.add(e.code);this.touch.release()}
   })
   kb.on('keyup',(e:KeyboardEvent)=>this.keys.delete(e.code))
   const blur=()=>{this.keys.clear();this.touch.release()},hide=()=>{if(document.hidden){blur();this.pause()}}
@@ -72,7 +72,7 @@ export class GameScene extends BaseScene{
  private howTo(){
   const d=this.dialog(820,470,COLORS.blue),duck=!this.round.cfg.autoDuck
   d.add(this.text(0,-178,'How to play',{size:46,shadow:true}))
-  const steps:[string,string,string][]=[['foe_'+this.world.id,'icon_hand','Tap your friend!'],['icon_move','icon_flake','Walk to snowflakes'],duck?['icon_duck','ball_classic','Duck!']:['icon_present','icon_hand','Tap presents!']]
+  const steps:[string,string,string][]=[['foe_'+this.world.id,'icon_hand','Tap your friend!'],['icon_move','icon_hand','Tap snow to walk!'],duck?['icon_duck','ball_classic','Duck!']:['icon_present','icon_hand','Tap presents!']]
   steps.forEach(([a,b,s],i)=>{const x=-256+i*256;d.add(this.plate(x,-30,232,214,COLORS.navy,'card'));d.add(this.fit(x-14,-52,a,124));const h=d.add(this.fit(x+52,-12,b,74));this.tweens.add({targets:h,y:-26,duration:520,yoyo:true,repeat:-1,ease:'Sine.inOut'});d.add(this.text(x,50,s,{size:25,wrap:220}))})
   d.add(this.btn(0,152,{w:270,h:98,icon:'icon_play',label:'Go!',size:42,color:COLORS.green,name:'Go'},()=>{d.close();this.readyGo()}))
  }
@@ -168,7 +168,7 @@ export class GameScene extends BaseScene{
   const r=this.round
   if(this.canPlay()){
    services.session.ms+=dt
-   const axis=clamp(this.touch.axis+Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft')),-1,1),old=this.player.x
+   const axis=clamp(this.touch.axis(this.player.x,dt*.49)+Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft')),-1,1),old=this.player.x
    this.player.x=clamp(old+axis*dt*.49,-PLAYER_LIMIT,PLAYER_LIMIT);this.player.speed=(this.player.x-old)/dt*2
    this.lastBank=r.bank;for(const e of r.update(dt,this.player.x)){this.react(e);if(e.type==='move')this.lastBank=r.bank}
    const sec=Math.ceil(r.left/1000);if(r.cfg.mode!=='kids'&&r.live&&sec<=5&&sec!==this.lastSecond){this.lastSecond=sec;this.audio.play('tick')}

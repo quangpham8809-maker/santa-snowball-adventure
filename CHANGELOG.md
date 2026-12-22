@@ -1,5 +1,12 @@
 # Ändringar
 
+## 2.1.0 – 2026-12-22
+- Tryck i snön till vänster eller höger om figuren för att gå dit. Håll kvar fingret så följer figuren efter. Den runda styrknappen är borttagen.
+- Webbläsarens mörka läge ska inte längre kunna ändra spelets färger. Bilderna är färdiga pixlar och textens färger kontrolleras.
+- iPhone och iPad: sidan ska fylla skärmen utan tomma fält och utan att knappar skärs av.
+- GitHub kör webbläsartesterna i sex delar samtidigt och hoppar över delar som redan är godkända med exakt samma filer.
+- Webbläsartesterna väntar på rätt läge i spelet i stället för fasta tider, och ett misslyckat test sparar en skärmbild och en logg.
+
 ## 2.0.0 – 2026-12-22
 Spelet heter nu **Santa's Snowball Adventure**.
 - Ny grafik: 325 egna bilder, åtta världar, animerade figurer

@@ -1,21 +1,32 @@
 import type Phaser from 'phaser'
 import {quality} from '../utils/view.ts'
-// All pictures are bundled as text inside the game, so nothing is ever downloaded.
-const files=import.meta.glob('../assets/art/*.svg',{query:'?raw',import:'default',eager:true}) as Record<string,string>
+import index from '../assets/pictures/index.json'
+// All pictures are bundled inside the game, so nothing more is ever downloaded. They are finished pixels made from the
+// drawings in assets/art, and go straight to the graphics chip: a browser's dark mode never gets to repaint them.
+const files=import.meta.glob('../assets/pictures/*.webp',{query:'?inline',import:'default',eager:true}) as Record<string,string>
+const sizes=index.sizes as unknown as Record<string,[number,number]>
 const art:Record<string,string>={}
-for(const [path,svg] of Object.entries(files))art[path.split('/').pop()!.slice(0,-4)]=svg
+for(const [path,data] of Object.entries(files))art[path.split('/').pop()!.slice(0,-5)]=data
 const isLarge=(k:string)=>/^(w_|mapbg|villageground)/.test(k)
-async function raster(scene:Phaser.Scene,key:string){
- if(scene.textures.exists(key))return
- const svg=art[key]
- if(!svg)throw new Error('Missing picture '+key)
- const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),img=new Image()
+/** The simple way, for iPhone and iPad, where nothing repaints the pictures. */
+async function drawPicture(scene:Phaser.Scene,key:string,blob:Blob,w:number,h:number){
+ const url=URL.createObjectURL(blob),img=new Image()
  try{
   img.src=url;await img.decode()
-  const s=quality.res,c=document.createElement('canvas');c.width=Math.ceil(img.naturalWidth*s);c.height=Math.ceil(img.naturalHeight*s)
-  c.getContext('2d')!.drawImage(img,0,0,c.width,c.height)
+  const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);c.getContext('2d')!.drawImage(img,0,0,c.width,c.height)
   if(!scene.textures.exists(key))scene.textures.addCanvas(key,c)
  }finally{URL.revokeObjectURL(url)}
+}
+async function raster(scene:Phaser.Scene,key:string){
+ if(scene.textures.exists(key))return
+ const data=art[key]
+ if(!data)throw new Error('Missing picture '+key)
+ const bytes=Uint8Array.from(atob(data.slice(data.indexOf(',')+1)),ch=>ch.charCodeAt(0)),s=quality.res,[w,h]=sizes[key],blob=new Blob([bytes],{type:'image/webp'})
+ if(document.documentElement.classList.contains('ios')||typeof createImageBitmap!=='function')return drawPicture(scene,key,blob,w*s,h*s)
+ const bitmap=await createImageBitmap(blob,{resizeWidth:Math.ceil(w*s),resizeHeight:Math.ceil(h*s),resizeQuality:'high'})
+ // Handing the bitmap over moves the pixels as they are. Drawing it on a canvas could change the colours.
+ const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;c.getContext('bitmaprenderer')!.transferFromImageBitmap(bitmap)
+ if(!scene.textures.exists(key))scene.textures.addImage(key,c as unknown as HTMLImageElement)
 }
 /** Resolves when every small picture is ready. Scenes other than the menu wait for it. */
 export let artReady:Promise<void>=Promise.resolve()
